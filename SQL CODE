@@ -1,0 +1,238 @@
+create DATABASE Twitter_Clone;
+USE Twitter_Clone; 
+
+CREATE TABLE users (
+    id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(255) UNIQUE NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+
+CREATE TABLE Tweets (
+    id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    content VARCHAR(255),
+    image_url VARCHAR(255),
+    user_id INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    FOREIGN KEY(user_id) REFERENCES users(id),
+    CHECK (content IS NOT NULL OR image_url IS NOT NULL)
+);
+
+CREATE TABLE replies (
+    id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    reply_text VARCHAR(255) NOT NULL,
+    tweet_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    FOREIGN KEY(tweet_id) REFERENCES Tweets(id),
+    FOREIGN KEY(user_id) REFERENCES users(id)
+);
+
+CREATE TABLE likes (
+    user_id INTEGER NOT NULL,
+    tweet_id INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    FOREIGN KEY(user_id) REFERENCES users(id),
+    FOREIGN KEY(tweet_id) REFERENCES Tweets(id),
+    PRIMARY KEY(user_id, tweet_id)
+);
+
+create TABLE follows (
+    follower_id INTEGER NOT NULL,
+    followee_id INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    FOREIGN KEY(follower_id) REFERENCES users(id),
+    FOREIGN KEY(followee_id) REFERENCES users(id),
+    PRIMARY KEY(follower_id, followee_id),
+    CHECK (follower_id <> followee_id)
+);
+
+CREATE TABLE hashtags (
+  id INTEGER AUTO_INCREMENT PRIMARY KEY,
+  tag_name VARCHAR(255) UNIQUE,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE tweet_tags (
+    tweet_id INTEGER NOT NULL,
+    tag_id INTEGER NOT NULL,
+    FOREIGN KEY(tweet_id) REFERENCES Tweets(id),
+    FOREIGN KEY(tag_id) REFERENCES hashtags(id),
+    PRIMARY KEY(tweet_id, tag_id)
+);
+
+CREATE TABLE retweets (
+    user_id INT NOT NULL,
+    tweet_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (user_id, tweet_id),
+    FOREIGN KEY(user_id) REFERENCES users(id),
+    FOREIGN KEY(tweet_id) REFERENCES Tweets(id)
+);
+
+INSERT INTO users (username) VALUES
+('ElonMusk'),
+('ViratKohli'),
+('Motivational_Speaker113'),
+('NatGeo'),
+('Tech_Bhai'),
+('BackPack_Guru');
+
+INSERT INTO Tweets (content, image_url, user_id) VALUES
+('Mars mission by 2030 🚀', NULL, 1),
+('Scored a century today! #Cricket', NULL, 2),
+('Do it! You would not regret it later', NULL, 3),
+('Amazing wildlife in Africa 🐘', 'https://natgeo.com/africa.jpg', 4),
+('Top tech trends 2025', NULL, 5),
+('Best travel spots for 2025 ✈️', 'https://travel.com/beach.jpg', 6),
+('Tesla stock hitting new highs!', NULL, 1),
+('Workout routine completed 💪', NULL, 2),
+('Be optimistic', NULL, 3),
+('Rare snow leopard sighting 🐆', 'https://natgeo.com/snowleopard.jpg', 4),
+('AI changing the world #Tech', NULL, 5),
+('Tips for budget travel', NULL, 6),
+('New rocket test successful!', NULL, 1),
+('Cricket World Cup next month!', NULL, 2),
+('Come back Harder!', NULL, 3);
+
+INSERT INTO replies (reply_text, tweet_id, user_id) VALUES
+('Exciting news!', 1, 3),
+('Congrats! Amazing performance!', 2, 6),
+('Love this', 3, 5),
+('Love this pic!', 4, 6),
+('Great insights!', 5, 2),
+('Adding this to my travel list', 6, 4),
+('Rocket to Mars! 🚀', 13, 2);
+
+INSERT INTO likes (user_id, tweet_id) VALUES
+(3,1),(4,1),(5,1),
+(6,2),(1,2),
+(2,3),(4,3),
+(5,4),(6,4),
+(1,5),(3,5),
+(2,6),(4,6);
+
+INSERT INTO follows (follower_id, followee_id) VALUES
+(3,1),(2,1),(4,1),
+(1,2),(3,2),(5,2),
+(6,3),(1,3),(2,3),
+(4,5),(6,5),
+(1,6),(2,6),(3,6);
+
+INSERT INTO hashtags (tag_name) VALUES
+('Cricket'),
+('Tech'),
+('Travel'),
+('Positivity'),
+('Mars');
+
+INSERT INTO tweet_tags (tweet_id, tag_id) VALUES
+(2,1),
+(5,2),
+(11,2),
+(12,3),
+(3,4),
+(15,4),
+(1,5),
+(13,5);
+
+INSERT INTO retweets (user_id, tweet_id) VALUES
+(3,1),(4,1),
+(2,2),(6,2),
+(5,3),(4,3),
+(1,4),(3,4),
+(2,5),(6,5),
+(3,6);
+
+
+
+
+
+#Q1: Create a table for Tweets
+
+CREATE TABLE Tweets (
+    id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    content VARCHAR(255),
+    image_url VARCHAR(255),
+    user_id INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    FOREIGN KEY(user_id) REFERENCES users(id),
+    CHECK (content IS NOT NULL OR image_url IS NOT NULL)
+);
+
+
+#Q2: Insert Users in users table
+
+INSERT INTO users (username) VALUES
+('ElonMusk'),
+('ViratKohli'),
+('Motivational_Speaker113'),
+('NatGeo'),
+('Tech_Bhai'),
+('BackPack_Guru');
+
+
+#Q3: List all the tweets done by users with their username
+
+select content, username from Tweets
+inner join users on Tweets.user_id = users.id;
+
+
+#Q4: Find the tweets which were liked by the user ViratKohli
+
+SELECT Tweets.id , Tweets.content
+FROM Tweets
+JOIN likes ON Tweets.id = likes.tweet_id
+JOIN users ON likes.user_id = users.id
+WHERE users.username = 'ViratKohli';
+
+
+#Q5: Get the total number of followers each user has. Sort the results in descending order of followers.
+
+select count(follower_id), users.username from follows
+inner join users on users.id = follower_id
+group by users.username
+order by count(follower_id) desc;
+
+
+#Q6: List all the tweets along with the hashtags associated with them.
+
+select Tweets.id, Tweets.content, users.username, hashtags.tag_name from Tweets
+inner join users on Tweets.user_id = users.id
+inner join tweet_tags on Tweets.id = tweet_tags.tweet_id
+inner join hashtags on tweet_tags.tag_id = hashtags.id
+ORDER BY Tweets.id ,hashtags.tag_name;
+
+
+#Q7: Find the top 3 most liked tweets
+
+select count(likes.tweet_id) as total_likes , Tweets.content, username from likes
+inner join Tweets on Tweets.id = likes.tweet_id
+inner join users on Tweets.user_id = users.id
+group by Tweets.id, Tweets.content, users.username
+order by total_likes desc
+limit 3;
+
+
+#Q8: Show all replies made by NatGeo and also the tweet
+
+select replies.reply_text, users.username, Tweets.content from replies
+inner join users on replies.user_id = users.id
+inner join Tweets on replies.tweet_id = Tweets.id
+where users.username = 'NatGeo';
+
+
+#Q9: Find all users who have never liked any tweet
+
+select users.username from users
+inner join likes on likes.user_id = users.id
+where likes.tweet_id is null;
+
+
+#Q10: Show all tweets that have more than 2 likes
+
+select tweets.content, count(likes.user_id), users.username from tweets
+inner join users ON Tweets.user_id = users.id
+inner join likes ON Tweets.id = likes.tweet_id 
+group by tweets.id, users.username, tweets.content
+having count(likes.user_id) > 2;
